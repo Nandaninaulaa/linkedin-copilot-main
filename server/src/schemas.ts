@@ -1,44 +1,50 @@
 import { z } from "zod";
 
-export const Status = z.enum(["idea", "drafting", "needs_work", "ready", "posted", "archived"]);
+export const DraftStatus = z.enum(["drafting", "needs_work", "ready", "posted", "archived"]);
+export const Status = z.enum(["idea", ...DraftStatus.options]);
+
+const NonBlank = z.string().trim().min(1);
+const EngagementCount = z.number().int().min(0).nullish();
+const WebLink = z.string().trim().pipe(z.url({ protocol: /^https?$/ }));
 
 export const SampleInput = z.object({
-  text: z.string().trim().min(1),
-  postedOn: z.string().nullish(),
-  topic: z.string().nullish(),
-  reactions: z.number().int().nullish(),
-  comments: z.number().int().nullish(),
-  reposts: z.number().int().nullish(),
+  text: NonBlank,
+  postedOn: z.iso.date().nullish(),
+  topic: NonBlank.nullish(),
+  reactions: EngagementCount,
+  comments: EngagementCount,
+  reposts: EngagementCount,
   feedback: z.enum(["exact", "like", "not"]).nullish(),
   notes: z.string().nullish(),
 });
 
 export const IdeaInput = z.object({
-  title: z.string().trim().min(1),
+  title: NonBlank,
   description: z.string().nullish(),
-  category: z.string().nullish(),
+  category: NonBlank.nullish(),
   status: Status.optional(),
   notes: z.string().nullish(),
   hook: z.string().nullish(),
-  links: z.array(z.string()).optional(),
-  tags: z.array(z.string()).optional(),
+  links: z.array(WebLink).optional(),
+  tags: z.array(NonBlank).optional(),
   priority: z.enum(["high", "medium", "low"]).optional(),
-  scheduledFor: z.string().nullish(),
+  scheduledFor: z.iso.date().nullish(),
 });
 
 export const DraftInput = z.object({
-  title: z.string().optional(),
+  title: NonBlank.optional(),
+  // An idea without a hook starts as an empty draft.
   body: z.string(),
-  ideaId: z.string().nullish(),
-  category: z.string().nullish(),
-  status: Status.optional(),
-  scheduledFor: z.string().nullish(),
+  ideaId: NonBlank.nullish(),
+  category: NonBlank.nullish(),
+  status: DraftStatus.optional(),
+  scheduledFor: z.iso.date().nullish(),
 });
 
 export const DraftPatchInput = DraftInput.partial().extend({
-  postedAt: z.string().nullish(),
+  postedAt: z.iso.datetime().nullish(),
 });
 
 export const BulkSamplesInput = z.object({
-  text: z.string(),
+  text: NonBlank,
 });

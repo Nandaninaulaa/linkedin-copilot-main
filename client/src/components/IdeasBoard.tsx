@@ -246,12 +246,12 @@ function IdeaDetail({ idea, onClose }: { idea: Idea; onClose: () => void }) {
           <Field label="Tags" hint="Comma separated">
             <input className="field" value={d.tags} onChange={(e) => setD({ ...d, tags: e.target.value })} />
           </Field>
-          <Field label="Related links" hint="One per line">
+          <Field label="Related links" hint="One http:// or https:// URL per line">
             <textarea className="field min-h-[70px] text-sm" value={d.links} onChange={(e) => setD({ ...d, links: e.target.value })} />
           </Field>
           {idea.links.length > 0 && (
             <ul className="space-y-1 text-xs">
-              {idea.links.map((l) => (
+              {idea.links.filter((link) => /^https?:\/\//i.test(link)).map((l) => (
                 <li key={l} className="truncate">
                   <a href={l} target="_blank" rel="noreferrer" className="text-accent hover:underline">
                     {l}

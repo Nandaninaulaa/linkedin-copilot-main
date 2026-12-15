@@ -29,7 +29,7 @@ export async function getDraftEditorData(
 }
 
 export async function createDraft(input: Partial<Draft> & { body: string }): Promise<Draft> {
-  const title = input.title?.trim() || input.body.split("\n").find((l) => l.trim())?.slice(0, 80) || "Untitled draft";
+  const title = input.title?.trim() || input.body.split("\n").find((l) => l.trim())?.trim().slice(0, 80) || "Untitled draft";
   const status = input.status ?? "drafting";
   const draft = await draftsRepo.insertDraft({
     title,
@@ -41,8 +41,8 @@ export async function createDraft(input: Partial<Draft> & { body: string }): Pro
     postedAt: input.postedAt ?? (status === "posted" ? now() : null),
   });
 
-  if (draft.ideaId) {
-    await ideasRepo.updateIdea(draft.ideaId, { status: "drafting" });
+  if (draft.ideaId && draft.status !== "archived") {
+    await ideasRepo.updateIdea(draft.ideaId, { status: draft.status });
   }
   return draft;
 }

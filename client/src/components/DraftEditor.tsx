@@ -32,6 +32,7 @@ export function DraftEditor({
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const blankTitle = !title.trim();
   const dirty =
     title !== draft.title ||
     body !== draft.body ||
@@ -97,12 +98,13 @@ export function DraftEditor({
   };
 
   async function save(extra: Partial<Draft> = {}) {
+    if (blankTitle) return;
     setBusy(true);
     setError(null);
 
     try {
       await draftsApi.update(draft.id, {
-        title,
+        title: title.trim(),
         body,
         status,
         category: category || null,
@@ -110,6 +112,7 @@ export function DraftEditor({
         ...extra,
       });
 
+      setTitle((current) => current === title ? title.trim() : current);
       setSavedAt(
         new Date().toLocaleTimeString([], {
           hour: "numeric",
@@ -194,6 +197,8 @@ export function DraftEditor({
         <div>
           <input
             className="mb-3 w-full bg-transparent font-serif text-2xl outline-none"
+            aria-label="Draft title"
+            aria-invalid={blankTitle}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
           />
@@ -259,20 +264,20 @@ export function DraftEditor({
           </div>
 
           <div className="mt-4">
-            <ErrorNote error={error} />
+            <ErrorNote error={blankTitle ? "Enter a draft title to save or mark as posted." : error} />
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button
               onClick={() => void save()}
               loading={busy}
-              disabled={!dirty}
+              disabled={!dirty || blankTitle}
             >
               Save
             </Button>
 
             {status !== "posted" && (
-              <Button variant="secondary" onClick={() => void markPosted()}>
+              <Button variant="secondary" disabled={blankTitle} onClick={() => void markPosted()}>
                 ✅ Mark as posted
               </Button>
             )}
